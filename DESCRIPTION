@@ -1,7 +1,7 @@
 Package: gtdb3h
 Type: Package
 Title: Plot Taxon-Level Results on the GTDB Phylogeny
-Version: 0.1.0
+Version: 0.1.1
 Authors@R:
     person("Brendan J.", "Kelly", email = "brendank@upenn.edu",
            role = c("aut", "cre"))
