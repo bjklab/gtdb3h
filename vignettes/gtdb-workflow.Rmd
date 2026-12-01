@@ -1,0 +1,159 @@
+---
+title: "From sylph profiles to a phylogenetic model figure"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{From sylph profiles to a phylogenetic model figure}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 7, dpi = 96)
+options(tibble.width = 80)
+has_sylph2lab <- requireNamespace("sylph2lab", quietly = TRUE)
+```
+
+This vignette follows an analysis from start to finish: sylph profiles are
+combined with sylph2lab, the GTDB tree is pruned to the detected genomes, a
+phylogenetic model is fitted (with brms, outside gtdb3h), and its posterior
+contrast is plotted on the tree. The model steps are shown but not run;
+the plot uses the simulated draws shipped with gtdb3h in their place.
+
+The example question: does a process, such as manufacturing a fecal
+microbiota transplant (FMT) product from donated stool, make some taxa more
+likely to be lost than others, and are those taxa related?
+
+```{r child = "children/_files-you-need.Rmd"}
+```
+
+## 1. Combine the profiles
+
+`sylph2lab::sylph_aggregate()` reads the per-sample profiles and joins the
+sample metadata and the GTDB taxonomy:
+
+```{r aggregate, eval = has_sylph2lab}
+profiles <- sylph2lab::sylph_aggregate(
+  sylph2lab::sylph_example("profiles"),        # e.g. "data/sylph"
+  metadata = sylph2lab::sylph_example("runs"), # e.g. "data/PRJNA1556220_runs.csv"
+  taxonomy = sylph2lab::sylph_example("taxonomy")
+  # e.g. c("~/projects/gtdb/bac120_taxonomy_r232.tsv.gz",
+  #        "~/projects/gtdb/ar53_taxonomy_r232.tsv.gz")
+)
+profiles[c("sample_id", "accession", "genus", "taxonomic_abundance")]
+```
+
+The example detections installed with gtdb3h are this table, with fewer
+columns:
+
+```{r detections}
+library(gtdb3h)
+detections <- read.csv(gtdb_example("detections"))
+length(unique(detections$accession))
+```
+
+## 2. Prune the tree
+
+Read the GTDB trees of the database's release and keep the detected
+genomes:
+
+```{r tree}
+tree <- gtdb_tree_read(gtdb_example("tree"))
+# in a real analysis:
+# tree <- gtdb_tree_read(gtdb_tree_download(232, dest_dir = "~/projects/gtdb"))
+tree <- gtdb_tree_prune(tree, detections)
+A <- gtdb_tree_vcv(tree)
+```
+
+## 3. Fit a model, elsewhere
+
+gtdb3h does not fit models, but the model needs two things from it: the
+accessions, to match the tips, and the correlation matrix `A`. A sketch,
+for data with one row per donated stool specimen and taxon detected in it
+(`taxon_data`), recording whether the taxon was lost from the paired FMT
+product or the donor's next stool (`lost`), which of the two the pair is
+(`sample_source`), and the taxon's CLR abundance in the stool
+(`abundance_clr`):
+
+```{r model, eval = FALSE}
+library(brms)
+
+fit <- brm(
+  lost ~ (1 + sample_source + abundance_clr | donor_id) +
+    (1 | gr(accession, cov = A)),
+  data = taxon_data, data2 = list(A = A),
+  family = "bernoulli", backend = "cmdstanr",
+  chains = 4, cores = 4, seed = 16,
+  file = "models/m_taxonloss_phylo"
+)
+```
+
+The phylogenetic term `(1 | gr(accession, cov = A))` gives each taxon an
+effect that is correlated between related taxa. To make it part of the
+quantity on the tree, take the posterior contrast between the FMT product
+and the next stool for each taxon, at a typical abundance:
+
+```{r contrast, eval = FALSE}
+library(tidybayes)
+
+newdata <- tidyr::expand_grid(
+  accession = tree$tip.label,
+  donor_id = unique(taxon_data$donor_id),
+  sample_source = c("FMT Product", "Donated Stool"),
+  abundance_clr = stats::median(taxon_data$abundance_clr)
+)
+draws <- newdata |>
+  add_epred_draws(fit, ndraws = 500) |>
+  ungroup() |>
+  tidyr::pivot_wider(id_cols = c(.draw, accession, donor_id),
+                     names_from = sample_source, values_from = .epred) |>
+  dplyr::mutate(effect = `FMT Product` - `Donated Stool`) |>
+  # average over donors within each draw
+  dplyr::summarise(effect = mean(effect), .by = c(.draw, accession))
+```
+
+`draws` now has one row per draw and taxon: the increase in the probability
+that the taxon is lost attributable to manufacture, adjusted for abundance.
+
+## 4. Plot the contrast on the tree
+
+Here the simulated draws stand in for `draws`:
+
+```{r summarise}
+draws <- read.csv(gtdb_example("draws"))
+estimates <- gtdb_summarise_draws(draws, value = "effect", threshold = 0)
+estimates
+```
+
+Taxa most at risk:
+
+```{r at-risk, fig.alt = "Unrooted tree with tips coloured by the simulated increase in loss probability; taxa at 0.2 or above outlined and labelled."}
+gtdb_tree_plot(
+  tree, estimates, highlight = "above", threshold = 0.2,
+  clade_rank = "phylum",
+  fill_label = paste("Increase in Taxon Loss Probability<br>Attributable",
+                     "to FMT Manufacture<br>(simulated)")
+)
+```
+
+And taxa robust to it, whose credible interval lies below a small
+increase:
+
+```{r robust, fig.alt = "Unrooted tree with tips whose 95% interval lies below 0.01 outlined and labelled."}
+gtdb_tree_plot(
+  tree, estimates, highlight = "below", threshold = 0.01,
+  highlight_by = "interval", max_overlaps = 15,
+  fill_label = paste("Increase in Taxon Loss Probability<br>Attributable",
+                     "to FMT Manufacture<br>(simulated)")
+)
+```
+
+The estimates are a plain tibble, so the same taxa can be listed in a
+table, with their GTDB names:
+
+```{r table}
+at_risk <- estimates[estimates$.lower > 0.1, ]
+merge(at_risk, unique(detections[c("accession", "family", "species")]),
+      by = "accession")[c("species", "family", "estimate", ".lower",
+                          ".upper")]
+```

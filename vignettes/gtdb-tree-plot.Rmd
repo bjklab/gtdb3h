@@ -1,0 +1,199 @@
+---
+title: "Plotting taxon-level estimates on the tree"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Plotting taxon-level estimates on the tree}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 7, dpi = 96)
+options(tibble.width = 80)
+```
+
+A model with a taxon-level term, such as a phylogenetic random effect, gives
+an estimate for every taxon: how much more likely each taxon is to be lost,
+how much its abundance changes, and so on. `gtdb_tree_plot()` puts those
+estimates on the GTDB tree, so you can see whether whole clades behave
+alike, and highlights and names the taxa at either end.
+
+```{r child = "children/_files-you-need.Rmd"}
+```
+
+## From draws to one row per taxon
+
+A Bayesian model's output usually comes as posterior draws: one row per
+draw and taxon, e.g. from `tidybayes::add_epred_draws()` and a contrast
+between conditions. The example draws are of that shape (and simulated):
+
+```{r draws}
+library(gtdb3h)
+
+draws <- read.csv(gtdb_example("draws"))
+head(draws)
+```
+
+`gtdb_summarise_draws()` reduces them to one row per taxon: the posterior
+median (`estimate`), a 95% credible interval (`.lower`, `.upper`), and with
+`threshold`, the posterior probability of being above it:
+
+```{r summarise}
+estimates <- gtdb_summarise_draws(draws, value = "effect", threshold = 0)
+estimates
+```
+
+If your draws hold several values per draw and taxon, e.g. predictions over
+a grid of abundances or per donor, either average them first, or keep them
+apart with `by` and plot one group at a time.
+
+Estimates from any other source work as well, as long as there is one row
+per taxon with an `accession` column (or name another with `taxon`).
+
+## The tree
+
+Read the tree and prune it to the taxa with estimates (see
+`vignette("gtdb-tree")`):
+
+```{r tree}
+tree <- gtdb_tree_read(gtdb_example("tree"))
+tree <- gtdb_tree_prune(tree, estimates)
+```
+
+## Plot the estimates
+
+```{r basic, fig.alt = "Unrooted GTDB tree of 560 genomes with tips coloured by a simulated effect, highest in part of the Bacillota."}
+gtdb_tree_plot(tree, estimates)
+```
+
+Each point is a genome, filled by its `estimate`, and more opaque the
+higher it is. The layout is unrooted: the tree spreads out from its centre,
+which keeps hundreds of tips from many phyla apart. Branch lengths are to
+scale, so the long branch on the right is the one archaeon, attached to the
+bacteria by the arbitrary `root_edge`.
+
+## Highlight the taxa above a threshold
+
+`highlight = "above"` outlines the tips at or above `threshold` and labels
+them, here with their genus and accession. `clade_rank` names the phyla
+with at least 10 tips (`clade_min_tips`):
+
+```{r above, fig.alt = "The same tree with tips of effect 0.2 or more outlined and labelled with genus and accession, and phyla named."}
+gtdb_tree_plot(tree, estimates, highlight = "above", threshold = 0.2,
+               clade_rank = "phylum",
+               fill_label = "Increase in taxon<br>loss probability")
+```
+
+The highlighted taxa cluster in one clade of Bacillota, as a phylogenetic
+effect would make them.
+
+The legend title is Markdown (via ggtext), so `<br>` breaks lines and
+`*...*` sets italics.
+
+### Certainty rather than size
+
+A high median with a wide interval is weak evidence. With
+`highlight_by = "interval"`, a tip is highlighted only when its whole
+credible interval is above the threshold:
+
+```{r interval, fig.alt = "Tree with tips whose 95% credible interval lies entirely above 0.1 outlined and labelled."}
+gtdb_tree_plot(tree, estimates, highlight = "above", threshold = 0.1,
+               highlight_by = "interval")
+```
+
+## Highlight the taxa below a threshold
+
+`highlight = "below"` finds the other end, e.g. taxa robust to a process,
+whose effect is near zero or negative. The transparency is reversed so that
+these tips are opaque:
+
+```{r below, fig.alt = "Tree with tips whose 95% credible interval lies entirely below zero outlined and labelled; low values are opaque."}
+gtdb_tree_plot(tree, estimates, highlight = "below", threshold = 0,
+               highlight_by = "interval", max_overlaps = 15)
+```
+
+When many tips are highlighted, not every label fits; labels that would
+overlap more than `max_overlaps` others are dropped. Raise it to keep more,
+or use `label_tips = "none"` and list the taxa in a table instead.
+
+## Other layouts
+
+`layout = "rectangular"` draws the familiar rooted tree, root on the left,
+and `layout = "circular"` the same tree around a circle. Both name clades at
+the node where they start.
+
+```{r rectangular, fig.height = 9, fig.alt = "Rectangular rooted tree with tips coloured by the effect, high-effect tips labelled, and phyla named at their root nodes."}
+gtdb_tree_plot(tree, estimates, layout = "rectangular",
+               highlight = "above", threshold = 0.25, clade_rank = "phylum",
+               legend_position = "right")
+```
+
+```{r circular, fig.alt = "Circular tree with tips coloured by the effect and phyla named."}
+gtdb_tree_plot(tree, estimates, layout = "circular", clade_rank = "phylum",
+               legend_position = "right")
+```
+
+With `branch_lengths = FALSE`, only the branching order is drawn; in the
+rectangular and circular layouts, all tips then line up.
+
+## Labels
+
+`label` is a template: `{column}` is replaced by the tip's value of that
+column of your estimates or, for `domain` to `genus`, of the lineage read
+from the tree. Tips with a missing value (e.g. a genus GTDB has not named on
+the tree) are labelled by their accession. For example, with the GTDB
+species from the detections:
+
+```{r labels, fig.alt = "Tree with high-effect tips labelled with their GTDB species names."}
+detections <- read.csv(gtdb_example("detections"))
+species <- unique(detections[c("accession", "species")])
+estimates_sp <- merge(estimates, species, by = "accession")
+
+gtdb_tree_plot(tree, estimates_sp, highlight = "above", threshold = 0.25,
+               label = "{species}", label_size = 2.5)
+```
+
+## Customising and saving
+
+The plot is a ggplot object, so it can be changed with `+`. A diverging fill
+scale suits effects that can go either way (ggplot2 says it replaces the
+existing scale):
+
+```{r diverging, fig.alt = "Tree with a red-blue diverging fill scale centred on zero."}
+gtdb_tree_plot(tree, estimates, alpha = FALSE) +
+  ggplot2::scale_fill_distiller(palette = "RdBu", limits = c(-0.45, 0.45),
+                                name = "Effect")
+```
+
+Other options: `palette` (any viridis option, e.g. `"viridis"` or
+`"turbo"`), `transform` (e.g. `"sqrt"`), `breaks` and `limits` for the fill
+scale; `point_size`, `edge_colour` and `edge_width`; `show_missing = TRUE`
+to draw tips without an estimate; `legend_position`; and `layout_args` for
+the ggraph layout (`list(daylight = FALSE)` makes the unrooted layout faster
+for very large trees).
+
+Save with `ggsave()`, giving the unrooted and circular layouts a square
+canvas:
+
+```{r save, eval = FALSE}
+p <- gtdb_tree_plot(tree, estimates, highlight = "above", threshold = 0.2)
+ggplot2::ggsave("figs/tree_effect.pdf", p, width = 8, height = 8)
+```
+
+## Your own figure
+
+`gtdb_tree_graph()` returns the tree as an igraph graph, with your estimates
+and the GTDB lineage attached to the tips, for figures `gtdb_tree_plot()`
+does not make:
+
+```{r graph, fig.alt = "Circular tree with tips coloured by phylum."}
+library(ggraph)
+
+g <- gtdb_tree_graph(tree, estimates)
+ggraph(g, layout = "dendrogram", circular = TRUE, length = branch_length) +
+  geom_edge_elbow(colour = "grey70", edge_width = 0.3) +
+  geom_node_point(aes(filter = is_tip, colour = phylum), size = 1) +
+  coord_fixed() +
+  theme_void()
+```

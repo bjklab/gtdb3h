@@ -1,0 +1,47 @@
+Package: gtdb3h
+Type: Package
+Title: Plot Taxon-Level Results on the GTDB Phylogeny
+Version: 0.1.0
+Authors@R:
+    person("Brendan J.", "Kelly", email = "brendank@upenn.edu",
+           role = c("aut", "cre"))
+Description: Tree figures for metagenomic analyses profiled with sylph
+    against the Genome Taxonomy Database (GTDB), for example after
+    combining profiles with the 'sylph2lab' function sylph_aggregate().
+    Downloads and reads the GTDB bacterial and archaeal reference trees,
+    prunes them to the genomes detected in a cohort (keeping the GTDB
+    clade names), builds the phylogenetic covariance matrix for models
+    fitted elsewhere, summarises posterior draws per taxon, and draws
+    'ggplot2' tree figures (unrooted, rectangular or circular) with the
+    tips coloured by a taxon-level estimate, such as a posterior contrast,
+    and the taxa above or below a threshold highlighted and labelled.
+URL: https://bjklab.github.io/gtdb3h/, https://github.com/bjklab/gtdb3h
+BugReports: https://github.com/bjklab/gtdb3h/issues
+Depends:
+    R (>= 4.1)
+Imports:
+    ape (>= 5.7),
+    dplyr (>= 1.1.0),
+    ggplot2 (>= 3.5.0),
+    ggraph (>= 2.2.0),
+    ggrepel,
+    ggtext,
+    grid,
+    igraph,
+    rlang,
+    stats,
+    tibble,
+    utils
+Suggests:
+    knitr,
+    rmarkdown,
+    sylph2lab,
+    testthat (>= 3.0.0)
+Remotes:
+    bjklab/sylph2lab
+VignetteBuilder: knitr
+License: MIT + file LICENSE
+Encoding: UTF-8
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.1

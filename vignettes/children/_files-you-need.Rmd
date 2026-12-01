@@ -1,0 +1,79 @@
+## Files you need
+
+gtdb3h works on files you already have from a sylph analysis, plus the GTDB
+reference trees. A typical layout, shared with
+[sylph2lab](https://github.com/bjklab/sylph2lab):
+
+```
+~/projects/
+├── gtdb-r232-c200-dbv2.syl2db          <- sylph database (shared, ~19 GB)
+├── gtdb/
+│   ├── bac120_r232.tree.gz             <- GTDB trees (shared)
+│   ├── ar53_r232.tree.gz
+│   ├── bac120_taxonomy_r232.tsv.gz     <- GTDB taxonomy (shared, optional)
+│   └── ar53_taxonomy_r232.tsv.gz
+└── PRJNA1556220/                       <- analysis directory
+    ├── data/
+    │   ├── PRJNA1556220_runs.csv       <- run metadata
+    │   └── sylph/                      <- one *_profiling.tsv per run
+    └── models/                         <- model fits and posterior draws
+```
+
+**The GTDB release.** Everything must come from the GTDB release the sylph
+database was built from. The sylph database
+`gtdb-r232-c200-dbv2.syl2db` (from the sylph documentation's
+[pre-built databases page](https://sylph-docs.github.io/pre%E2%80%90built-databases/))
+holds the species representative genomes of GTDB release 232; for
+`gtdb-r220-c200-dbv1.syldb`, use release 220.
+
+**The GTDB trees.** GTDB publishes two trees per release, one tip per
+species representative genome, so every genome sylph detects is a tip:
+
+| File | Size (r232) | Contents |
+|------|------|----------|
+| `bac120_r232.tree.gz` | 2.3 MB | bacteria (about 190,000 tips), from 120 marker genes |
+| `ar53_r232.tree.gz` | 0.15 MB | archaea (about 10,000 tips), from 53 marker genes |
+
+They are in <https://data.gtdb.ecogenomic.org/releases/release232/232.0/>
+(see the GTDB [downloads page](https://gtdb.ecogenomic.org/downloads)).
+`gtdb_tree_download()` fetches them:
+
+```{r download-trees, eval = FALSE}
+library(gtdb3h)
+trees <- gtdb_tree_download(232, dest_dir = "~/projects/gtdb")
+trees
+#>                                 bacteria                                  archaea
+#> "~/projects/gtdb/bac120_r232.tree.gz"  "~/projects/gtdb/ar53_r232.tree.gz"
+```
+
+`gtdb_tree_url(232)` gives the URLs, to download them another way. Do not
+use the trees in `auxillary_files/` (`*.sp_labels.tree`), whose tips are
+species names rather than accessions.
+
+**Your detections.** The genomes to keep come from the sylph profiles,
+combined with `sylph2lab::sylph_aggregate()`, whose `accession` column holds
+the genome accessions that match the trees' tips. With the GTDB taxonomy
+files (see `vignette("sylph-aggregate", package = "sylph2lab")`) it also
+has the GTDB names at every rank; gtdb3h can also read ranks down to genus
+from the tree itself.
+
+**Model output.** gtdb3h does not fit models. It plots their output: a
+table of taxon-level estimates, or posterior draws with one row per draw and
+taxon, keyed by `accession`.
+
+### The example data
+
+gtdb3h ships, through `gtdb_example()`:
+
+- `"tree"`: the GTDB r232 bacterial and archaeal trees, pruned to the 560
+  genomes (559 bacterial, 1 archaeal) detected in the sylph2lab example
+  profiles (18 SRA runs of BioProject
+  [PRJNA1556220](https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220)), in the
+  same format as the full files. They stand in for
+  `~/projects/gtdb/bac120_r232.tree.gz` and `ar53_r232.tree.gz`.
+- `"detections"`: those profiles after `sylph2lab::sylph_aggregate()` with
+  the run table and GTDB taxonomy, one row per sample and genome.
+- `"draws"`: **simulated** posterior draws of a taxon-level effect for the
+  560 genomes, standing in for a model's output. They were simulated to be
+  similar in related taxa, as a phylogenetic model would find; they are not
+  results.

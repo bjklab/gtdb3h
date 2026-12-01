@@ -1,0 +1,54 @@
+url: https://bjklab.github.io/gtdb3h/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+reference:
+  - title: Get the GTDB trees
+    desc: >
+      Download and read the GTDB bacterial and archaeal reference trees of
+      the release your sylph database was built from.
+    contents:
+      - gtdb_tree_url
+      - gtdb_tree_download
+      - gtdb_tree_read
+      - gtdb_tree_combine
+      - gtdb_node_labels
+  - title: Prepare the tree
+    desc: >
+      Keep only the genomes in your data, read their GTDB lineage from the
+      tree, and build the phylogenetic correlation matrix for a model.
+    contents:
+      - gtdb_tree_prune
+      - gtdb_tip_taxonomy
+      - gtdb_tree_vcv
+  - title: Plot model output on the tree
+    desc: >
+      Summarise posterior draws per taxon and draw them on the tree,
+      highlighting the taxa above or below a threshold.
+    contents:
+      - gtdb_summarise_draws
+      - gtdb_tree_plot
+      - gtdb_tree_graph
+  - title: Example data
+    desc: >
+      The GTDB r232 trees pruned to the sylph2lab example genomes, those
+      detections, and simulated posterior draws.
+    contents:
+      - gtdb_example
+  - title: Package
+    contents:
+      - gtdb3h-package
+
+articles:
+  - title: Workflow
+    navbar: Workflow
+    contents:
+      - gtdb-tree
+      - gtdb-tree-plot
+      - gtdb-workflow
