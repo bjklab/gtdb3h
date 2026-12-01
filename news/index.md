@@ -1,5 +1,14 @@
 # Changelog
 
+## gtdb3h 0.1.1
+
+- The pkgdown website, <https://bjklab.github.io/gtdb3h/>, is public and
+  checked: the GitHub Actions workflow builds it without warnings and
+  deploys it to the `gh-pages` branch, and every page, including the
+  three articles and all 14 figures, loads with no errors or warnings in
+  the rendered output.
+- The GitHub repository now has a description and links to the website.
+
 ## gtdb3h 0.1.0
 
 - First version. Tree figures for sylph profiles against GTDB, with:
