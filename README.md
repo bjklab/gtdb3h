@@ -15,9 +15,13 @@ Documentation, with worked vignettes: <https://bjklab.github.io/gtdb3h/>.
 ## Installation
 
 ```r
-# install.packages("remotes")
-remotes::install_github("bjklab/gtdb3h")
+# install.packages("pak")
+pak::pak("bjklab/gtdb3h")
 ```
+
+[sylph2lab](https://github.com/bjklab/sylph2lab), which combines the sylph
+profiles that gtdb3h starts from, is suggested rather than required; install
+it the same way with `pak::pak("bjklab/sylph2lab")`.
 
 ## Functions
 
@@ -74,9 +78,9 @@ gtdb_tree_plot(tree, estimates, highlight = "above", threshold = 0.2,
 
 ## Vignettes
 
-- `vignette("gtdb-tree", package = "gtdb3h")`: getting, reading and pruning the GTDB trees
-- `vignette("gtdb-tree-plot", package = "gtdb3h")`: plotting taxon-level estimates on the tree
-- `vignette("gtdb-workflow", package = "gtdb3h")`: from sylph profiles to a phylogenetic model figure
+The worked vignettes are on the package website (pak does not build
+vignettes when it installs a package, so read them there):
 
-Install with `remotes::install_github("bjklab/gtdb3h", build_vignettes = TRUE)`
-to have them available locally.
+- [Getting the GTDB tree and pruning it to your genomes](https://bjklab.github.io/gtdb3h/articles/gtdb-tree.html)
+- [Plotting taxon-level estimates on the tree](https://bjklab.github.io/gtdb3h/articles/gtdb-tree-plot.html)
+- [From sylph profiles to a phylogenetic model figure](https://bjklab.github.io/gtdb3h/articles/gtdb-workflow.html)
