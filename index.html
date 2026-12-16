@@ -65,8 +65,9 @@
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bjklab/gtdb3h"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"bjklab/gtdb3h"</span><span class="op">)</span></span></code></pre></div>
+<p><a href="https://github.com/bjklab/sylph2lab" class="external-link">sylph2lab</a>, which combines the sylph profiles that gtdb3h starts from, is suggested rather than required; install it the same way with <code>pak::pak("bjklab/sylph2lab")</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a>
@@ -148,15 +149,12 @@
 <div class="section level2">
 <h2 id="vignettes">Vignettes<a class="anchor" aria-label="anchor" href="#vignettes"></a>
 </h2>
+<p>The worked vignettes are on the package website (pak does not build vignettes when it installs a package, so read them there):</p>
 <ul>
-<li>
-<code><a href="articles/gtdb-tree.html">vignette("gtdb-tree", package = "gtdb3h")</a></code>: getting, reading and pruning the GTDB trees</li>
-<li>
-<code><a href="articles/gtdb-tree-plot.html">vignette("gtdb-tree-plot", package = "gtdb3h")</a></code>: plotting taxon-level estimates on the tree</li>
-<li>
-<code><a href="articles/gtdb-workflow.html">vignette("gtdb-workflow", package = "gtdb3h")</a></code>: from sylph profiles to a phylogenetic model figure</li>
+<li><a href="https://bjklab.github.io/gtdb3h/articles/gtdb-tree.html">Getting the GTDB tree and pruning it to your genomes</a></li>
+<li><a href="https://bjklab.github.io/gtdb3h/articles/gtdb-tree-plot.html">Plotting taxon-level estimates on the tree</a></li>
+<li><a href="https://bjklab.github.io/gtdb3h/articles/gtdb-workflow.html">From sylph profiles to a phylogenetic model figure</a></li>
 </ul>
-<p>Install with <code>remotes::install_github("bjklab/gtdb3h", build_vignettes = TRUE)</code> to have them available locally.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
