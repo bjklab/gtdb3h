@@ -5,7 +5,8 @@ phylogeny. gtdb3h makes tree figures for metagenomic studies profiled
 with [sylph](https://github.com/bluenote-1577/sylph) against a GTDB
 database, picking up where
 [sylph2lab](https://github.com/bjklab/sylph2lab) (`sylph_aggregate()`)
-leaves off.
+leaves off. It is part of the
+[kmerverse](https://bjklab.github.io/kmerverse/).
 
 gtdb3h does not fit models. It prepares the GTDB tree for a phylogenetic
 model fitted elsewhere (for example with brms), and plots that model’s

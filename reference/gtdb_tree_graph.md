@@ -82,13 +82,13 @@ estimates <- gtdb_summarise_draws(read.csv(gtdb_example("draws")),
                                   value = "effect")
 g <- gtdb_tree_graph(tree, estimates)
 g
-#> IGRAPH 402304f DN-- 1120 1119 -- 
+#> IGRAPH 1b665a0 DN-- 1120 1119 -- 
 #> + attr: name (v/c), node (v/n), is_tip (v/l), node_support (v/n),
 #> | node_taxa (v/c), n_tips (v/n), domain (v/c), phylum (v/c), class
 #> | (v/c), order (v/c), family (v/c), genus (v/c), accession (v/c),
 #> | estimate (v/n), .lower (v/n), .upper (v/n), .width (v/n), n_draws
 #> | (v/n), branch_length (e/n)
-#> + edges from 402304f (vertex names):
+#> + edges from 1b665a0 (vertex names):
 #>  [1] node561->node562         node562->node563         node563->node564        
 #>  [4] node564->node565         node565->node566         node566->node567        
 #>  [7] node567->node568         node568->node569         node569->node570        
